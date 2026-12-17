@@ -1,0 +1,32 @@
+# Environment
+.env
+.env.*
+!.env.example
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.sqlite3
+
+# Node
+node_modules/
+dist/
+build/
+
+# Expo
+.expo/
+
+# System
+.DS_Store
+
+# Credentials
+*.pem
+*.key
+*.p12
+*.jks
+*.keystore
+
+# Logs
+*.log
