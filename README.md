@@ -24,12 +24,12 @@ Docker runs FastAPI and the compiled portal together, plus PostgreSQL, Redis and
 
 ```sh
 cd mobile
-cp -n .env.example .env
+test -e .env || echo 'EXPO_PUBLIC_API_URL=https://building-desk.onrender.com/api/' > .env
 npm ci
 npm start
 ```
 
-Press a for Android or i for iOS. Docker uses its own database. If port 8001 already serves local SQLite, prefix the Compose start command with `DESK_PORT=8002`. Open http://127.0.0.1:8002 for the local portal. The mobile example connects to Render, which uses a separate database. To use Docker with mobile, configure an HTTPS endpoint for the Docker API in mobile/.env. Restart Expo and sign in again. Run `docker compose stop` to stop the stack and `docker compose start` to resume it. Keep the volumes to preserve data. For a source-only installation follow the steps below.
+Press a for Android or i for iOS. Docker uses its own database. If port 8001 already serves local SQLite, prefix the Compose start command with `DESK_PORT=8002`. Open http://127.0.0.1:8002 for the local portal. The command above connects to Render, which uses a separate database. To use Docker with mobile, configure an HTTPS endpoint for the Docker API in mobile/.env. Restart Expo and sign in again. Run `docker compose stop` to stop the stack and `docker compose start` to resume it. Keep the volumes to preserve data. For a source-only installation follow the steps below.
 
 ## Manager access for local SQLite
 
@@ -78,7 +78,7 @@ Open the Vite URL (normally http://localhost:5173). Sign in as manager1. The Vit
 
 ```sh
 cd mobile
-cp -n .env.example .env
+test -e .env || echo 'EXPO_PUBLIC_API_URL=https://building-desk.onrender.com/api/' > .env
 npm ci
 npm start
 ```
@@ -118,7 +118,7 @@ The root Dockerfile builds React and serves its compiled files alongside FastAPI
 2. In the Render dashboard choose New → Blueprint, authorize this repository and select main. Review the two free plans before applying. If a free database is unavailable, stop before selecting any paid plan.
 3. Open the assigned HTTPS URL once the service is live. The portal lives at / and the interactive API at /docs. Under the web service's Environment settings find TENANT1_PASSWORD for tenant1 and MANAGER1_PASSWORD for manager1. The seed command reads them only when creating new accounts. Replacing an environment value later does not reset a database password.
 4. Set EXPO_PUBLIC_API_URL in mobile/.env to the assigned URL plus /api/ including the trailing slash. Restart Expo with npx expo start --clear after changing mobile/.env. Only public settings belong in the mobile config.
-5. The hosted portal already uses the same backend. To use a local portal against hosted data, set API_TARGET in web/.env to the HTTPS origin without /api/ and restart Vite. Use web/.env.example to restore the local web proxy.
+5. The hosted portal already uses the same backend. To use a local portal against hosted data, set API_TARGET in web/.env to the HTTPS origin without /api/ and restart Vite. Remove API_TARGET from web/.env to restore the local web proxy.
 6. Free services sleep after idle periods. Open the portal before the demo and wait for it to load. Free Render PostgreSQL expires after 30 days. See https://render.com/docs/free for limits.
 
 ## Local onboarding, recovery and photos
