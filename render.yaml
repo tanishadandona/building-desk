@@ -1,0 +1,27 @@
+databases:
+  - name: building-desk-db
+    plan: free
+
+services:
+  - type: web
+    name: building-desk
+    runtime: docker
+    healthCheckPath: /health
+    plan: free
+    envVars:
+      - key: DESK_WEB_ONLY
+        value: "1"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: building-desk-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: TENANT1_PASSWORD
+        generateValue: true
+      - key: TENANT2_PASSWORD
+        generateValue: true
+      - key: MANAGER1_PASSWORD
+        generateValue: true
+      - key: MANAGER2_PASSWORD
+        generateValue: true
