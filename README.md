@@ -9,12 +9,16 @@ FastAPI serves tenants and facility staff in one building. Run commands from the
 Start Docker Desktop or Colima. From the project root, build the image and run the stack. These two commands also work on Macs without the Buildx plugin.
 
 ```sh
+# Create the private password once per new database volume.
+if [ ! -e .env ]; then
+  (umask 077 && echo "PGPASSWORD=$(openssl rand -hex 32)" > .env)
+fi
 docker build -t building-desk:local .
 docker compose up -d --no-build --wait
 docker compose logs --no-log-prefix api | grep -E '^(tenant|manager)[12] '
 ```
 
-With Buildx you can instead use `docker compose up -d --build --wait`. Save the generated demo passwords privately on first startup. They appear in the local API logs only when the accounts are created. Never share those logs. Use manager1 or manager2 on the [portal](http://127.0.0.1:8001/) and tenant1 or tenant2 on mobile. Check [health](http://127.0.0.1:8001/health) and [API docs](http://127.0.0.1:8001/docs).
+Keep .env private. PostgreSQL reads its initial password when creating the volume. Changing the file alone does not rotate an existing password. After creating .env, with Buildx you can instead use `docker compose up -d --build --wait`. Save the generated demo passwords privately on first startup. They appear in the local API logs only when the accounts are created. Never share those logs. Use manager1 or manager2 on the [portal](http://127.0.0.1:8001/) and tenant1 or tenant2 on mobile. Check [health](http://127.0.0.1:8001/health) and [API docs](http://127.0.0.1:8001/docs).
 
 Docker runs FastAPI and the compiled portal together, plus PostgreSQL, Redis and a Celery worker. Run the tenant app separately with Node 22.18+ and an emulator.
 
@@ -48,6 +52,7 @@ For PostgreSQL and Redis, start Docker and run `docker compose up -d --wait db r
 
 ```sh
 set -a
+source ../.env
 source .env.example
 set +a
 ```
