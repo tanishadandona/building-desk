@@ -3,7 +3,7 @@ import { Provider, useDispatch, useSelector } from "react-redux"
 import { selectUsername, store } from "../shared/store/store"
 import { signedIn, signedOut } from "../shared/store/sessionSlice"
 import { useEffect, useState } from "react"
-import { ActivityIndicator, Platform } from "react-native"
+import { ActivityIndicator } from "react-native"
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context"
 import * as SecureStore from "expo-secure-store"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
@@ -12,12 +12,32 @@ import Account from "./screens/Account/Account"
 import Requests from "./screens/Requests/Requests"
 
 const queries = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-const host = Platform.OS === "android" ? "10.0.2.2" : "127.0.0.1"
-const base = process.env.EXPO_PUBLIC_API_URL || (__DEV__ ? "http://" + host + ":8001/api/" : "")
-const local = /^http:\/\/(127\.0\.0\.1|10\.0\.2\.2|localhost):[0-9]+\/api\/$/.test(base)
-if (!base.startsWith("https://") && !(__DEV__ && local))
-  throw new Error("Configure an HTTPS API URL")
-const key = "buildingdesk.refresh"
+
+function getApiUrl() {
+  const url = process.env.EXPO_PUBLIC_API_URL?.trim()
+
+  if (!url) {
+    throw new Error("Add EXPO_PUBLIC_API_URL to mobile/.env")
+  }
+
+  if (!url.startsWith("https://")) {
+    throw new Error("The API URL must start with https://")
+  }
+
+  const apiUrl = new URL(url)
+  if (apiUrl.pathname === "/api") {
+    apiUrl.pathname = "/api/"
+  }
+
+  if (apiUrl.href !== apiUrl.origin + "/api/") {
+    throw new Error("Use an API address like https://example.com/api/")
+  }
+
+  return apiUrl
+}
+
+const apiUrl = getApiUrl()
+const key = "buildingdesk.refresh." + apiUrl.host.replace(":", "_")
 const vault = {
   read: () => SecureStore.getItemAsync(key),
   save: (token: string) =>
@@ -46,7 +66,7 @@ function Session() {
   }
   const [api] = useState(() =>
     createApi(
-      base,
+      apiUrl.href,
       "tenant",
       () => {
         clear()
