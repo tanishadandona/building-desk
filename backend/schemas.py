@@ -23,6 +23,16 @@ class TicketCreate(BaseModel):
     description: str = Field(default="", max_length=3000)
 
 
+Category = Literal["Electrical", "Plumbing", "AC Maintenance", "Housekeeping", "Other"]
+Priority = Literal["Low", "Medium", "High"]
+
+
+class Review(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    category: Category
+    priority: Priority
+
+
 class TicketUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     assigned_to: int | None = Field(default=None, gt=0)
@@ -35,6 +45,8 @@ class TechnicianOut(BaseModel):
 
 
 class TicketOut(BaseModel):
+    category: Category | None
+    priority: Priority | None
     technician: TechnicianOut | None
     has_photo: bool
     photo_status: Literal["none", "pending", "ready", "failed"]

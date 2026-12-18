@@ -1,6 +1,6 @@
 x-backend: &backend
   image: building-desk:local
-  environment:
+  environment: &api-env
     PGHOST: db
     PGUSER: desk
     PGPASSWORD: ${PGPASSWORD:?Set PGPASSWORD in the project root .env file}
@@ -14,6 +14,9 @@ services:
   api:
     <<: *backend
     build: .
+    environment:
+      <<: *api-env
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
     ports:
       - "127.0.0.1:${DESK_PORT:-8001}:8001"
     depends_on:

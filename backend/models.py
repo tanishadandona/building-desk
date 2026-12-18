@@ -51,6 +51,8 @@ class Ticket(Base):
     location = Column(String(100), nullable=False)
     description = Column(String(3000), nullable=False)
     status = Column(String(16), default="open", nullable=False, index=True)
+    category = Column(String(32))
+    priority = Column(String(10))
     assigned_to = Column(ForeignKey("users.id"))
     assignee = relationship(User, foreign_keys=[assigned_to], viewonly=True)
 

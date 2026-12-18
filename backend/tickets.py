@@ -14,7 +14,8 @@ import cache
 from auth import current_user, facility
 from database import get_db
 from models import Ticket, User
-from schemas import Page, Status, TicketCreate, TicketOut, TicketUpdate
+from suggestions import suggest
+from schemas import Review, Page, Status, TicketCreate, TicketOut, TicketUpdate
 
 router = APIRouter(prefix="/api", tags=["Maintenance"])
 
@@ -91,6 +92,32 @@ def get_ticket(ticket_id: int, user: User = Depends(current_user), db: Session =
     if not ticket:
         raise HTTPException(404, "Ticket not found")
     return ticket
+
+
+@router.post("/tickets/{ticket_id}/suggest/", response_model=Review)
+def suggest_review(ticket_id: int, user: User = Depends(facility), db: Session = Depends(get_db)):
+    ticket = db.get(Ticket, ticket_id)
+    if not ticket:
+        raise HTTPException(404, "Ticket not found")
+    if ticket.status == "done" or ticket.category:
+        raise HTTPException(409, "This request is already reviewed or resolved.")
+    title, description = ticket.title, ticket.description
+    db.close()  # Release the database connection while waiting for Gemini.
+    return suggest(title, description)
+
+
+@router.put("/tickets/{ticket_id}/review/", response_model=Review)
+def save_review(ticket_id: int, body: Review, user: User = Depends(facility),
+                db: Session = Depends(get_db)):
+    ticket = db.get(Ticket, ticket_id, with_for_update=True)
+    if not ticket:
+        raise HTTPException(404, "Ticket not found")
+    if ticket.status == "done":
+        raise HTTPException(409, "Completed tickets are closed")
+    ticket.category = body.category
+    ticket.priority = body.priority
+    db.commit()
+    return body
 
 
 @router.get("/staff/")

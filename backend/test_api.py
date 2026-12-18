@@ -308,3 +308,61 @@ def test_web_only_photo(client, monkeypatch):
     result = submit(client, photo=b64encode(image.getvalue()).decode())
     assert result.json()["photo_status"] == "ready"
     queued.assert_not_called()
+
+
+def test_manager_review(client, monkeypatch):
+    import suggestions
+
+    login(client)
+    ticket = submit(client, title="Tap leak", description="Call Alex on 5551234").json()
+    path = url + str(ticket["id"]) + "/"
+    review = {"category": "Plumbing", "priority": "High"}
+    assert client.post(path + "suggest/").status_code == 403
+    assert client.put(path + "review/", json=review).status_code == 403
+    login(client, "manager")
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    assert client.post(path + "suggest/").status_code == 503
+    monkeypatch.setenv("GEMINI_API_KEY", "test-only")
+    post = Mock()
+    monkeypatch.setattr(suggestions.httpx, "post", post)
+    post.return_value.json.return_value = {
+        "candidates": [{"content": {"parts": [{"text": '{"category":"Plumbing","priority":"High"}'}]}}]
+    }
+    assert client.post(path + "suggest/").json() == review
+    prompt = post.call_args.kwargs["json"]["contents"][0]["parts"][0]["text"]
+    assert "tap leak" in prompt and "Alex" not in prompt and "5551234" not in prompt
+    assert client.get(path).json()["category"] is None
+    assert client.put(path + "review/", json=review | {"priority": "wrong"}).status_code == 422
+    assert client.put(path + "review/", json=review | {"priority": "Low"}).status_code == 200
+    saved = client.get(path).json()
+    assert saved["priority"] == "Low" and saved["status"] == "open"
+    assert client.post(path + "suggest/").status_code == 409
+
+
+def test_ai_failure(client, monkeypatch):
+    import suggestions
+
+    login(client)
+    path = url + str(submit(client).json()["id"]) + "/"
+    login(client, "manager")
+    monkeypatch.setenv("GEMINI_API_KEY", "test-only")
+    post = Mock()
+    monkeypatch.setattr(suggestions.httpx, "post", post)
+    post.return_value.json.return_value = {"candidates": []}
+    assert client.post(path + "suggest/").status_code == 503
+    post.side_effect = suggestions.httpx.TimeoutException("test")
+    assert client.post(path + "suggest/").status_code == 503
+    assert client.put(path + "review/", json={"category":"Other", "priority":"Medium"}).status_code == 200
+
+
+def test_suggestion_limit(monkeypatch):
+    from collections import deque
+    from fastapi import HTTPException
+    import suggestions
+
+    monkeypatch.setattr(suggestions, "calls", deque())
+    for _ in range(5):
+        suggestions.check_limit()
+    with pytest.raises(HTTPException) as error:
+        suggestions.check_limit()
+    assert error.value.status_code == 429
