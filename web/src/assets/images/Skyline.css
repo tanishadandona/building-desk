@@ -1,0 +1,15 @@
+.art-windows {
+  fill: var(--windows);
+}
+.art-sun {
+  fill: var(--sun);
+}
+.art-skyline {
+  fill: var(--skyline);
+}
+.art-facade {
+  fill: var(--facade);
+}
+.art-shade {
+  fill: var(--shade);
+}

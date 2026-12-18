@@ -1,0 +1,45 @@
+.login {
+  display: grid;
+  grid-template-columns: 46% 54%;
+  min-height: 100dvh;
+  background: var(--white);
+}
+.cover {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background: var(--forest);
+  color: var(--white);
+  padding: 7% 0 0;
+}
+.cover > div,
+.cover > .brand {
+  margin: 0 10%;
+}
+.cover svg:not(.lucide) {
+  width: 100%;
+}
+.cover h1 {
+  font-size: clamp(38px, 5vw, 86px);
+  margin: 16px 0;
+}
+.cover small {
+  color: var(--brand);
+}
+.login .sign {
+  display: grid;
+  place-items: center;
+  padding: 36px;
+}
+@media (max-width: 760px) {
+  .login {
+    display: block;
+  }
+  .cover {
+    padding: 22px 0;
+  }
+  .cover > div,
+  .cover svg:not(.lucide) {
+    display: none;
+  }
+}

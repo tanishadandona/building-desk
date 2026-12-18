@@ -1,0 +1,146 @@
+.workspace {
+  width: min(90%, 1220px);
+  margin: 48px auto;
+}
+.row {
+  justify-content: space-between;
+}
+nav {
+  overflow: auto;
+  margin: 28px 0 20px;
+  gap: 4px;
+}
+nav button {
+  white-space: nowrap;
+  background: var(--clear);
+  color: var(--tab-text);
+  font-size: 14px;
+}
+nav [aria-pressed="true"] {
+  background: var(--active-tab);
+  color: var(--white);
+}
+.columns {
+  display: grid;
+  grid-template-columns: 1.45fr 1fr;
+  align-items: start;
+  gap: 24px;
+}
+.list,
+aside {
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.item {
+  width: 100%;
+  justify-content: space-between;
+  text-align: left;
+  padding: 20px 24px;
+  background: var(--white);
+  color: var(--item-text);
+  font-weight: 400;
+  font-size: 14px;
+  border-radius: 0;
+  border-bottom: 1px solid var(--divider);
+}
+.item[aria-pressed="true"] {
+  background: var(--selected);
+  box-shadow: inset 4px 0 var(--primary);
+}
+.item h3 {
+  color: var(--heading);
+  font-size: 18px;
+  margin: 4px 0;
+}
+.badge {
+  background: var(--open-bg);
+  color: var(--open);
+  padding: 5px 11px;
+  border-radius: 20px;
+  font-size: 13px;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.assigned {
+  background: var(--assigned-bg);
+  color: var(--assigned);
+}
+.in_progress {
+  background: var(--progress-bg);
+  color: var(--progress);
+}
+.done {
+  background: var(--done-bg);
+  color: var(--done);
+}
+aside {
+  padding: 28px;
+  position: sticky;
+  top: 18px;
+}
+aside h2 {
+  font-size: 26px;
+  margin-top: 24px;
+}
+.description {
+  white-space: pre-wrap;
+  color: var(--heading);
+  padding: 20px 0;
+  border-block: 1px solid var(--detail-border);
+}
+footer {
+  margin-top: 20px;
+}
+aside button {
+  width: 100%;
+}
+.request-photo {
+  width: 100%;
+  max-height: 350px;
+  object-fit: contain;
+}
+@media (max-width: 760px) {
+  .columns {
+    display: block;
+  }
+  .list {
+    max-height: 38vh;
+    overflow: auto;
+    margin-bottom: 15px;
+  }
+  .workspace {
+    margin: 24px auto;
+  }
+  .item,
+  aside {
+    padding: 16px;
+  }
+}
+
+.technicians {
+  display: grid;
+  gap: 8px;
+}
+.technicians p {
+  margin: 0;
+  font-size: 14px;
+  color: var(--secondary);
+}
+.technician {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  text-align: left;
+  background: var(--white);
+  border: 1px solid var(--input-border);
+  color: var(--text);
+}
+.technician:hover:not(:disabled),
+.technician[aria-pressed="true"] {
+  background: var(--selected);
+  border-color: var(--primary);
+  color: var(--primary);
+  opacity: 1;
+}

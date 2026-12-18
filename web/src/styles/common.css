@@ -1,0 +1,114 @@
+@import "./colors.css";
+
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--text);
+  font:
+    16px/1.5 system-ui,
+    sans-serif;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+h1,
+h2 {
+  letter-spacing: -0.04em;
+  line-height: 1.1;
+}
+h1 {
+  font-size: clamp(28px, 3vw, 42px);
+}
+h2 {
+  font-size: 32px;
+}
+small {
+  font-size: 12px;
+  letter-spacing: 0.07em;
+  font-weight: 650;
+}
+p {
+  color: var(--secondary);
+  margin: 12px 0;
+}
+[role="alert"] {
+  color: var(--error);
+}
+button,
+input,
+select {
+  font: inherit;
+  border-radius: 9px;
+  padding: 12px 16px;
+}
+button,
+.brand,
+header,
+footer,
+.row,
+nav {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+button {
+  border: none;
+  background: var(--primary);
+  color: var(--white);
+  cursor: pointer;
+  justify-content: center;
+  font-weight: 600;
+}
+button:hover {
+  filter: brightness(0.94);
+}
+button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+label {
+  display: block;
+  font-weight: 600;
+  margin: 22px 0;
+  font-size: 14px;
+}
+input,
+select {
+  display: block;
+  margin-top: 7px;
+  width: 100%;
+  border: 1px solid var(--input-border);
+  background: var(--white);
+  color: inherit;
+  font-size: 16px;
+}
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.brand {
+  font-size: 21px;
+  letter-spacing: -0.04em;
+}
+form {
+  width: min(100%, 380px);
+}
+form button {
+  width: 100%;
+}
+.quiet {
+  color: inherit;
+  border: 1px solid var(--outline);
+  background: var(--clear);
+  font-size: 14px;
+  padding: 9px 13px;
+}
+form > button.quiet {
+  margin-top: 12px;
+}

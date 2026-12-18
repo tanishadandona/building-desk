@@ -1,0 +1,16 @@
+header {
+  padding: 18px 5%;
+  background: var(--forest);
+  color: var(--white);
+}
+header span {
+  margin-left: auto;
+}
+@media (max-width: 760px) {
+  header span {
+    display: none;
+  }
+  header {
+    justify-content: space-between;
+  }
+}
