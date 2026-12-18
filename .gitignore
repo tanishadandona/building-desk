@@ -30,3 +30,13 @@ build/
 
 # Logs
 *.log
+
+.pytest_cache/
+
+# Local delivery previews, including password reset codes
+backend/.mail/
+backend/*.sqlite3-*
+
+# Local study guides and recording notes
+/docs/
+/doc/
