@@ -10,13 +10,15 @@ from pathlib import Path
 
 from celery import Celery
 
-from database import Session
+from database import Session, engine
 from models import User
 
 # A single free web container has no separate worker.
 web_only = os.getenv("DESK_WEB_ONLY") == "1"
 root = Path(__file__).parent
-app = Celery("desk", broker=os.getenv("CELERY_BROKER_URL", f"sqla+sqlite:///{root}/queue.sqlite3"))
+# Redis carries jobs when CELERY_BROKER_URL is set; otherwise the PostgreSQL database does.
+broker = os.getenv("CELERY_BROKER_URL") or "sqla+" + engine.url.render_as_string(hide_password=False)
+app = Celery("desk", broker=broker)
 app.conf.update(task_ignore_result=True, accept_content=["json"])
 
 

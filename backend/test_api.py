@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 import cache
 from auth import passwords
-from database import Base, get_db
+from database import Base, engine as app_engine, get_db
 from main import app
 from models import User
 
@@ -20,8 +20,10 @@ hashed = passwords.hash("testing")
 
 
 @pytest.fixture
-def client(tmp_path, monkeypatch):
-    engine = create_engine(os.getenv("TEST_DATABASE_URL") or f"sqlite:///{tmp_path}/test.db")
+def client(monkeypatch):
+    # A separate PostgreSQL database; every test is rolled back afterwards.
+    test_url = os.getenv("TEST_DATABASE_URL") or app_engine.url.set(database="desk_test")
+    engine = create_engine(test_url)
     connection = engine.connect()
     transaction = connection.begin()
     Base.metadata.create_all(connection)

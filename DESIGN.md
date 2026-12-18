@@ -10,7 +10,7 @@ One building shares a maintenance queue. Tenants sign in on mobile. Facility man
 | tickets | owner_id links to the tenant. assigned_to links to a technician. A ticket has a location, description, status, timestamps and optional private photo. |
 | refresh_tokens | Stores one digest and expiry per refresh token, linked to a user. |
 
-The local Python setup defaults to SQLite. Docker uses PostgreSQL so a manager update can lock its ticket row while checking the next status. Alembic keeps schema changes reproducible. Redis caches a tenant's open count for 60 seconds. Writes invalidate that count after commit. The API falls back to SQL if the cache is unavailable.
+Every setup uses PostgreSQL: Docker locally and a managed database on Render. A manager update locks its ticket row while checking the next status. Alembic keeps schema changes reproducible. Redis caches a tenant's open count for 60 seconds. Writes invalidate that count after commit. The API falls back to SQL if the cache is unavailable.
 
 ## HTTP API
 

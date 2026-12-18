@@ -1,7 +1,6 @@
 """Opt-in terminal recovery for the local, single-process development server."""
 import hashlib
 import hmac
-import os
 import secrets
 import sys
 import time
@@ -10,6 +9,7 @@ from pathlib import Path
 from fastapi import HTTPException
 from sqlalchemy import update
 
+from database import is_local
 from models import User
 
 _key = secrets.token_bytes(32)
@@ -17,8 +17,7 @@ _key = secrets.token_bytes(32)
 
 def enabled():
     return (Path(__file__).with_name(".env.local-otp").is_file()
-            and sys.stdout.isatty() and not os.getenv("RENDER")
-            and not os.getenv("DATABASE_URL") and not os.getenv("PGHOST"))
+            and sys.stdout.isatty() and is_local())
 
 
 def fingerprint(user_id, code):
