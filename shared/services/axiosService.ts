@@ -1,5 +1,5 @@
 import axios from "axios"
-import type { Draft, Staff, Technician, Status, Ticket } from "../types"
+import type { Draft, Review, Staff, Technician, Status, Ticket } from "../types"
 
 type Tokens = { access: string; refresh: string }
 type Role = "tenant" | "facility"
@@ -155,6 +155,9 @@ export function createApi(base: string, role: Role, onExpired: () => void, vault
       send<{ count: number; results: Ticket[] }>(
         "tickets/?page=" + page + (status ? "&status=" + status : ""),
       ),
+    suggest: (id: number) => send<Review>("tickets/" + id + "/suggest/", "POST"),
+    saveReview: (id: number, review: Review) =>
+      send<Review>("tickets/" + id + "/review/", "PUT", review),
     staff: () => send<Technician[]>("staff/"),
     create: (draft: Draft & { photo?: string }, key: string) =>
       send<Ticket>("tickets/", "POST", draft, key),

@@ -1,4 +1,5 @@
 import "./Queue.css"
+import RequestReview from "./RequestReview"
 import { useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { MapPin, RefreshCw } from "lucide-react"
@@ -37,6 +38,7 @@ function Detail({ api, ticket, team }: { api: Api; ticket: Ticket; team: Technic
         <MapPin size={15} /> {ticket.location}
       </p>
       <p className="description">{ticket.description || "No description provided."}</p>
+      <RequestReview key={ticket.category + "-" + ticket.priority} api={api} ticket={ticket} />
       <section className="technicians" aria-label="Technicians">
         <strong>Technicians</strong>
         {ticket.status === "done" ? (

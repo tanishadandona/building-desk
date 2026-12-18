@@ -144,3 +144,26 @@ aside button {
   color: var(--primary);
   opacity: 1;
 }
+
+.review {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--selected);
+}
+.review small {
+  color: var(--secondary);
+  letter-spacing: normal;
+  text-transform: none;
+}
+.review-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(145px, 100%), 1fr));
+  gap: 10px;
+}
+.review-fields select {
+  width: 100%;
+  min-width: 0;
+  padding: 10px 6px;
+}

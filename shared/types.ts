@@ -6,7 +6,10 @@ export const labels = {
 }
 export type Status = keyof typeof labels
 export type Draft = { title: string; location: string; description: string }
+export type Review = { category: string; priority: string }
 export type Ticket = Draft & {
+  category: string | null
+  priority: string | null
   id: number
   status: Status
   has_photo: boolean
