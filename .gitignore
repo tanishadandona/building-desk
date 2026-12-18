@@ -40,3 +40,6 @@ backend/*.sqlite3-*
 # Local study guides and recording notes
 /docs/
 /doc/
+
+# Local notes (not tracked)
+FRONTEND.md
