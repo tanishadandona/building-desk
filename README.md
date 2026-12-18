@@ -20,6 +20,12 @@ Try it online without installing anything:
 
 > The demo runs on Render's free plan. If it has been idle, the first load can take up to a minute while it wakes up. Demo logins are shared privately on request.
 
+**If the live demo is down** (free hosting can sleep, restart or expire), run everything on your own computer instead. It takes a few minutes:
+
+- **Easiest:** [Run with Docker](#run-with-docker-recommended). One command starts the API, database, worker and portal.
+- **To edit code:** [Run the code directly](#run-the-code-directly). The API runs with uvicorn on http://127.0.0.1:8001.
+- **Mobile app:** [Run the mobile app](#run-the-mobile-app) and point it at your local API.
+
 ---
 
 ## Screenshots
@@ -175,6 +181,8 @@ Do Docker steps 1 and 2 above (start Docker and create `.env`), then:
 docker compose up -d --wait db redis
 ```
 
+> If the full Docker stack is already running, stop its API first with `docker compose stop api worker`. Otherwise port 8001 is taken and the local API can't start.
+
 ### Step 2: Load the settings in each backend terminal
 
 The API and worker read the database and Redis addresses from these files. Run this **every time you open a backend terminal**:
@@ -188,7 +196,7 @@ set -a; source ../.env; source .env.example; set +a
 
 Then open **3 terminals**.
 
-### Terminal 1: API
+### Terminal 1: API (uvicorn)
 
 After Step 2, run:
 
@@ -202,7 +210,19 @@ python -m uvicorn main:app --reload --port 8001
 ```
 
 - `seed.py` prints the passwords for `tenant1`, `tenant2`, `manager1` and `manager2` the first time only. Save them.
-- Check that it works: http://127.0.0.1:8001/health
+- Check that it works: http://127.0.0.1:8001/health shows `{"status":"ok"}`. Swagger is at http://127.0.0.1:8001/docs.
+- `main:app` is the `app` object in `backend/main.py`. `--reload` restarts the server when you save a file. `--port 8001` is the port it listens on.
+- To point the mobile app at this server, set `EXPO_PUBLIC_API_URL=http://10.0.2.2:8001/api/` in `mobile/.env` and restart Expo. The web portal already uses it by default.
+
+**Next time**, from the project root:
+
+```sh
+docker compose up -d --wait db redis
+cd backend
+set -a; source ../.env; source .env.example; set +a
+source .venv/bin/activate
+python -m uvicorn main:app --reload --port 8001
+```
 
 ### Terminal 2: Background worker
 
@@ -224,6 +244,8 @@ npm run dev
 ```
 
 Open http://localhost:5173 and sign in as `manager1`.
+
+- The portal sends `/api` calls to `API_TARGET` in `web/.env` (copy it from `web/.env.example`). The default is the local API, `http://127.0.0.1:8001`. Set it to `https://building-desk.onrender.com` to use live data instead.
 
 ### Manager accounts
 
