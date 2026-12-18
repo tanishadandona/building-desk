@@ -1,0 +1,17 @@
+{
+  "expo": {
+    "name": "Building Desk",
+    "slug": "building-desk",
+    "plugins": [
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Choose a photo of a maintenance problem.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ]
+    ]
+  }
+}
