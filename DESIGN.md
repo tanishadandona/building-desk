@@ -10,7 +10,7 @@ One building shares a maintenance queue. Tenants sign in on mobile. Facility man
 | tickets | owner_id links to the tenant. assigned_to links to a technician. A ticket has a location, description, status, timestamps and optional private photo. |
 | refresh_tokens | Stores one digest and expiry per refresh token, linked to a user. |
 
-The local Python setup defaults to SQLite. Docker uses PostgreSQL so a manager update can lock its ticket row while checking the next status. Alembic keeps schema changes reproducible. Redis caches a tenant's open count for 60 seconds. Writes invalidate that count after commit. The API falls back to SQL if the cache is unavailable.
+Every setup uses PostgreSQL: Docker locally and a managed database on Render. A manager update locks its ticket row while checking the next status. Alembic keeps schema changes reproducible. Redis caches a tenant's open count for 60 seconds. Writes invalidate that count after commit. The API falls back to SQL if the cache is unavailable.
 
 ## HTTP API
 
@@ -21,7 +21,7 @@ Paths below start with /api/. Invalid fields return 422. Missing or expired auth
 | POST auth/signup/ and auth/login/ | Create a tenant or issue tokens. Duplicate accounts return 409. Invalid credentials return 401. |
 | GET auth/me/ | Return the signed-in profile. |
 | POST auth/refresh/ and auth/logout/ | Consume a refresh token once to rotate or revoke it. |
-| POST auth/change-password/, auth/forgot-password/ and auth/reset-password/ | Change credentials or recover access. Invalid codes return 400. The free web-only demo returns 503 for recovery requests. |
+| POST auth/change-password/ | Change the password while signed in. A wrong current password returns 400. All sessions are signed out. |
 | GET tickets/ and tickets/summary/ | Filter and paginate visible tickets or count the tenant's open tickets. |
 | POST tickets/ | Create a ticket. The response is 201 on creation or 200 on an identical retry. |
 | GET tickets/{id}/ and tickets/{id}/photo/ | Return details or a ready image. Hidden or missing records return 404. |
@@ -39,7 +39,7 @@ The API validates JPEG and PNG uploads before saving. The Celery worker receives
 
 Use separate staging and production databases, signing secrets and HTTPS endpoints. Keep Apple signing credentials and Android upload keys in protected CI storage. Test signed builds through TestFlight and Play internal testing. Roll out in stages, monitor crashes, API errors, latency and queue age, and pause rollout on regressions.
 
-Add request throttling, verified email recovery, private object storage, backup restore drills and load tests. Check query plans before adding indexes for tenant and status filters. Replace log-based demo credentials with secure invitations. With another week, prioritise retry recovery for stalled jobs, automated mobile and browser tests and accessible error states. Offline drafts and push notifications are outside this demo.
+Add request throttling, email-based password recovery once a mail service is available, private object storage, backup restore drills and load tests. Check query plans before adding indexes for tenant and status filters. Replace log-based demo credentials with secure invitations. With another week, prioritise retry recovery for stalled jobs, automated mobile and browser tests and accessible error states. Offline drafts and push notifications are outside this demo.
 
 
 ## Optional AI review

@@ -74,16 +74,6 @@ class Signup(Login):
     password: SecretStr = Field(min_length=12, max_length=256)
 
 
-class ForgotPassword(BaseModel):
-    email: EmailStr
-
-
-class ResetPassword(BaseModel):
-    email: EmailStr | None = None
-    code: SecretStr = Field(min_length=6, max_length=32)
-    new_password: SecretStr = Field(min_length=12, max_length=256)
-
-
 class ChangePassword(BaseModel):
     current_password: SecretStr = Field(max_length=256)
     new_password: SecretStr = Field(min_length=12, max_length=256)

@@ -6,6 +6,7 @@
     "start": "expo start",
     "android": "expo start --android",
     "ios": "expo start --ios",
+    "dev": "expo start --clear --localhost --port 8083 --android",
     "check": "tsc --noEmit",
     "lint": "eslint . --max-warnings=0"
   },

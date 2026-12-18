@@ -10,8 +10,6 @@ from fastapi import HTTPException
 
 from schemas import Review
 
-URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent"
-
 # Only these words can leave the server. Never send the original complaint.
 WORDS = set("""
 ac hvac air conditioner cooling hot cold centralized noisy noise fan light lights switch
@@ -19,7 +17,25 @@ electricity power socket wire wiring sparks sparking smoke burning smell shock o
 water pipe tap toilet sink leak leaking flood flooded flooding drain clogged blocked
 ceiling door lock lift elevator wall broken stuck dirty cleaning garbage trash
 not no working stopped slow intermittent urgent minor severe dangerous overflow
+clean dust dusty mess stain spill odour odor sewage pest pests cockroach rat rats insect termite
+room bathroom washroom kitchen balcony corridor lobby parking stairs window glass floor tile roof
+bulb fuse tube geyser heater shower flush faucet tank pump gas seepage damp mould mold paint
+repair fix damage damaged crack cracked loose fallen missing jammed tripping flicker flickering
 """.split())
+
+
+def base(word):
+    """Reduce simple word forms so "leaks", "leaked" and "cleaning" match their list word."""
+    if word in WORDS:
+        return word
+    for ending in ("ing", "ed", "es", "s"):
+        stem = word[:-len(ending)]
+        if word.endswith(ending) and len(stem) > 2:
+            if stem in WORDS:
+                return stem
+            if stem + "e" in WORDS:
+                return stem + "e"
+    return None
 
 
 # The demo runs one API process. Limit calls across all managers.
@@ -39,11 +55,12 @@ def check_limit():
 
 def suggest(title, description):
     key = os.getenv("GEMINI_API_KEY")
-    if not key:
+    url = os.getenv("GEMINI_URL")
+    if not key or not url:
         raise HTTPException(503, "AI is not configured. Choose the fields manually.")
 
     words = re.findall(r"[a-z]+", (title + " " + description).lower())
-    keywords = [word for word in words if word in WORDS][:40]
+    keywords = [kept for kept in map(base, words) if kept][:40]
     if not keywords:
         raise HTTPException(400, "Too few maintenance details. Choose the fields manually.")
 
@@ -55,7 +72,7 @@ def suggest(title, description):
     )
     try:
         response = httpx.post(
-            URL,
+            url,
             headers={"x-goog-api-key": key},
             json={
                 "contents": [{"parts": [{"text": prompt}]}],

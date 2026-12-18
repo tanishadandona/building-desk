@@ -10,7 +10,6 @@ screenshots
 **/*.sqlite3
 **/*.pem
 **/*.key
-backend/.mail
 
 **/*.sqlite3-*
 backend/test_api.py

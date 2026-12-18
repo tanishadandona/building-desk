@@ -15,8 +15,6 @@ type Props = {
 const titles = {
   login: "Tenant sign in",
   signup: "Create account",
-  forgot: "Forgot password",
-  reset: "Reset password",
 }
 type Screen = keyof typeof titles
 
@@ -31,8 +29,6 @@ export default function Account({ api, notice, login }: Props) {
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [confirm, setConfirm] = useState("")
-  const [terminal, setTerminal] = useState(false)
-  const [code, setCode] = useState("")
   const [busy, setBusy] = useState(false)
   const [info, setInfo] = useState("")
   const [error, setError] = useState("")
@@ -41,7 +37,6 @@ export default function Account({ api, notice, login }: Props) {
     setInfo(text)
     setError("")
     setPassword("")
-    setCode("")
     setConfirm("")
   }
 
@@ -60,21 +55,6 @@ export default function Account({ api, notice, login }: Props) {
         case "signup":
           await api.signup(name, email, password, fullName.trim(), unit.trim())
           go("login", "Account created. Sign in to submit a request.")
-          break
-        case "forgot": {
-          const result = await api.forgot(email)
-          setTerminal(result.delivery === "terminal")
-          go(
-            "reset",
-            result.delivery === "terminal"
-              ? "Check the FastAPI terminal for your 6-digit OTP. It expires in 15 minutes."
-              : "If registered, your email will receive a code valid for 15 minutes.",
-          )
-          break
-        }
-        case "reset":
-          await api.reset(email, code, password)
-          go("login", "Password reset. Sign in with your new password.")
           break
       }
     } catch (e) {
@@ -130,7 +110,7 @@ export default function Account({ api, notice, login }: Props) {
       {invalidName && name.trim().length >= 3 && (
         <Text style={s.error}>Use letters, numbers, dots, underscores or hyphens.</Text>
       )}
-      {(screen === "signup" || screen === "forgot") && (
+      {screen === "signup" && (
         <Field
           label="Email address"
           icon="mail"
@@ -141,30 +121,17 @@ export default function Account({ api, notice, login }: Props) {
           onChangeText={setEmail}
         />
       )}
-      {screen === "reset" && (
-        <Field
-          label={terminal ? "6-digit OTP" : "Email code"}
-          keyboardType={terminal ? "number-pad" : "default"}
-          maxLength={terminal ? 6 : 32}
-          autoCapitalize="none"
-          autoCorrect={false}
-          value={code}
-          onChangeText={(value) => setCode(terminal ? value.replace(/[^0-9]/g, "") : value)}
-        />
-      )}
-      {screen !== "forgot" && (
-        <Field
-          label={screen === "login" || screen === "signup" ? "Password" : "New password"}
-          icon="lock"
-          hint={screen !== "login" ? "12+ characters" : undefined}
-          placeholder={screen === "login" ? "Enter password" : "Choose a password"}
-          secureTextEntry
-          autoComplete={screen === "login" ? "current-password" : "new-password"}
-          value={password}
-          onChangeText={setPassword}
-          maxLength={256}
-        />
-      )}
+      <Field
+        label="Password"
+        icon="lock"
+        hint={screen === "signup" ? "12+ characters" : undefined}
+        placeholder={screen === "login" ? "Enter password" : "Choose a password"}
+        secureTextEntry
+        autoComplete={screen === "login" ? "current-password" : "new-password"}
+        value={password}
+        onChangeText={setPassword}
+        maxLength={256}
+      />
       {screen === "signup" && (
         <Field
           label="Confirm password"
@@ -186,24 +153,17 @@ export default function Account({ api, notice, login }: Props) {
             : {
                 login: "Sign in",
                 signup: "Create account",
-                forgot: "Send reset code",
-                reset: "Reset password",
               }[screen]
         }
         disabled={
           busy ||
           (screen === "signup" && (!name.trim() || invalidName || !email.trim() || !confirm)) ||
-          (screen === "login"
-            ? !name.trim() || !password
-            : screen === "forgot"
-              ? !email.trim()
-              : password.length < 12 || (screen === "reset" && code.length !== (terminal ? 6 : 32)))
+          (screen === "login" ? !name.trim() || !password : password.length < 12)
         }
         onPress={submit}
       />
       {screen === "login" ? (
         <>
-          <Button quiet disabled={busy} title="Forgot password?" onPress={() => go("forgot")} />
           <Button quiet disabled={busy} title="Create account" onPress={() => go("signup")} />
         </>
       ) : (

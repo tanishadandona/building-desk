@@ -20,9 +20,6 @@ class User(Base):
     unit = Column(String(40))
     email = Column(String(254), unique=True, index=True)
     version = Column(Integer, nullable=False, server_default="0")
-    reset_digest = Column(String(64), unique=True, index=True)
-    reset_expires = Column(Integer)
-    reset_attempts = Column(Integer, nullable=False, server_default="0")
     role = Column(String(16), nullable=False)
 
 

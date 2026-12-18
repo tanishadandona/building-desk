@@ -2,13 +2,12 @@
 import re
 import sys
 from getpass import getpass
-from pathlib import Path
 
 from sqlalchemy import select
 
 from auth import passwords, replace_password
 from sqlalchemy.exc import IntegrityError
-from database import Session, engine
+from database import Session, is_local
 from models import User
 
 
@@ -36,9 +35,8 @@ def set_password(db, username, password, confirmation, *, create=False):
 
 
 if __name__ == "__main__":
-    local = Path(__file__).with_name("desk.sqlite3")
-    if engine.dialect.name != "sqlite" or Path(engine.url.database).resolve() != local.resolve():
-        sys.exit("This command only works with the local desk.sqlite3 database.")
+    if not is_local():
+        sys.exit("This command only works with a PostgreSQL database on this computer.")
     if not sys.stdin.isatty():
         sys.exit("Use an interactive terminal.")
     if sys.argv[1:] not in (["create"], ["reset"]):

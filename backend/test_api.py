@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 import cache
 from auth import passwords
-from database import Base, get_db
+from database import Base, engine as app_engine, get_db
 from main import app
 from models import User
 
@@ -20,8 +20,10 @@ hashed = passwords.hash("testing")
 
 
 @pytest.fixture
-def client(tmp_path, monkeypatch):
-    engine = create_engine(os.getenv("TEST_DATABASE_URL") or f"sqlite:///{tmp_path}/test.db")
+def client(monkeypatch):
+    # A separate PostgreSQL database; every test is rolled back afterwards.
+    test_url = os.getenv("TEST_DATABASE_URL") or app_engine.url.set(database="desk_test")
+    engine = create_engine(test_url)
     connection = engine.connect()
     transaction = connection.begin()
     Base.metadata.create_all(connection)
@@ -177,15 +179,7 @@ def test_resolved_and_photo_privacy(client, image_format, monkeypatch):
     assert client.get(detail + "photo/").status_code == 200
 
 
-def test_onboarding_and_passwords(client, monkeypatch):
-    monkeypatch.setattr("local_otp.enabled", lambda: False)
-    import tasks
-    from unittest.mock import Mock
-
-    welcome = Mock()
-    recovery = Mock()
-    monkeypatch.setattr(tasks.welcome, "delay", welcome)
-    monkeypatch.setattr(tasks.recovery, "delay", recovery)
+def test_onboarding_and_passwords(client):
     auth = "/api/auth/"
     credentials = {"username":"rita","password":"long-demo-phrase"}
     email = {"email":"rita@example.com"}
@@ -193,7 +187,6 @@ def test_onboarding_and_passwords(client, monkeypatch):
     assert client.post(auth+"signup/",json=signup | {"role":"facility"}).status_code == 422
     assert client.post(auth+"signup/",json=signup).status_code == 201
     assert client.post(auth+"signup/",json=signup).status_code == 409
-    welcome.assert_called_once()
     tokens = client.post(auth+"login/",json=credentials).json()
     client.headers["Authorization"] = "Bearer "+tokens["access"]
     assert client.get(auth+"me/").json()["role"] == "tenant"
@@ -203,60 +196,10 @@ def test_onboarding_and_passwords(client, monkeypatch):
     assert client.post(auth+"change-password/",json=change).status_code == 204
     assert client.get(auth+"me/").status_code == 401
     assert client.post(auth+"refresh/",json={"refresh":tokens["refresh"]}).status_code == 401
-    result = client.post(auth+"forgot-password/",json=email)
-    assert result.json() == client.post(auth+"forgot-password/",json={"email":"unknown@example.com"}).json()
-    recovery.assert_called_once()
-    db = app.dependency_overrides[get_db]()
-    from contextlib import nullcontext
-    monkeypatch.setattr(tasks,"Session",lambda:nullcontext(db))
-    mail = Mock()
-    monkeypatch.setattr(tasks,"deliver",mail)
-    tasks.recovery.run(*recovery.call_args.args)
-    code = mail.call_args.args[2].splitlines()[2]
-    reset = {"code":code, "new_password":"recovered-password"}
-    assert client.post(auth+"reset-password/",json=reset).status_code == 204
-    assert client.post(auth+"reset-password/",json=reset).status_code == 400
-    assert client.post(auth+"login/",json=credentials | {"password":reset["new_password"]}).status_code == 200
-
-
-def test_terminal_otp(client, monkeypatch, capsys):
-    import local_otp
-    from sqlalchemy import select
-
-    monkeypatch.setattr(local_otp, "enabled", lambda: True)
-    db = app.dependency_overrides[get_db]()
-    user = db.scalar(select(User).where(User.username == "sam"))
-    user.email = "sam@example.com"
-    db.commit()
-    auth = "/api/auth/"
-    email = {"email": user.email}
-
-    def request_code():
-        response = client.post(auth+"forgot-password/", json=email)
-        assert response.json() == {"delivery": "terminal"}
-        output = capsys.readouterr().out
-        code = output.split("OTP: ")[1][:6]
-        assert code.isdigit() and code not in response.text
-        return code
-
-    def verify(code, address=email):
-        return client.post(auth+"reset-password/", json=address | {
-            "code":code, "new_password":"new-test-password"
-        }).status_code
-
-    code = request_code()
-    assert verify(code, {"email":"jay@example.com"}) == 400
-    wrong = "000000" if code != "000000" else "111111"
-    for _ in range(5):
-        assert verify(wrong) == 400
-    assert verify(code) == 400
-    code = request_code()
-    user.reset_expires = 1
-    db.commit()
-    assert verify(code) == 400
-    code = request_code()
-    assert verify(code) == 204
-    assert verify(code) == 400
+    gone = {"email": email["email"]}
+    assert client.post(auth+"forgot-password/",json=gone).status_code in (404, 405)
+    new_password = {"username": credentials["username"], "password": change["new_password"]}
+    assert client.post(auth+"login/",json=new_password).status_code == 200
 
 
 def test_local_manager_password(client):
@@ -323,6 +266,7 @@ def test_manager_review(client, monkeypatch):
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     assert client.post(path + "suggest/").status_code == 503
     monkeypatch.setenv("GEMINI_API_KEY", "test-only")
+    monkeypatch.setenv("GEMINI_URL", "https://example.test/generate")
     post = Mock()
     monkeypatch.setattr(suggestions.httpx, "post", post)
     post.return_value.json.return_value = {
@@ -346,6 +290,7 @@ def test_ai_failure(client, monkeypatch):
     path = url + str(submit(client).json()["id"]) + "/"
     login(client, "manager")
     monkeypatch.setenv("GEMINI_API_KEY", "test-only")
+    monkeypatch.setenv("GEMINI_URL", "https://example.test/generate")
     post = Mock()
     monkeypatch.setattr(suggestions.httpx, "post", post)
     post.return_value.json.return_value = {"candidates": []}
@@ -366,3 +311,15 @@ def test_suggestion_limit(monkeypatch):
     with pytest.raises(HTTPException) as error:
         suggestions.check_limit()
     assert error.value.status_code == 429
+
+
+def test_suggestion_keywords():
+    import re
+    from suggestions import base
+
+    def kept(text):
+        return [word for word in map(base, re.findall(r"[a-z]+", text.lower())) if word]
+
+    assert kept("Room clean") == ["room", "clean"]
+    assert kept("Taps leaked") == ["tap", "leak"]
+    assert kept("Rahul in flat 302, call 98765") == []
