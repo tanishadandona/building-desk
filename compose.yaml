@@ -1,0 +1,66 @@
+x-backend: &backend
+  image: building-desk:local
+  environment:
+    PGHOST: db
+    PGUSER: desk
+    PGPASSWORD: ${PGPASSWORD:?Set PGPASSWORD in the project root .env file}
+    PGDATABASE: desk
+    REDIS_URL: redis://redis:6379/0
+    CELERY_BROKER_URL: redis://redis:6379/1
+  volumes:
+    - previews:/app/.mail
+
+services:
+  api:
+    <<: *backend
+    build: .
+    ports:
+      - "127.0.0.1:${DESK_PORT:-8001}:8001"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+
+  worker:
+    <<: *backend
+    pull_policy: never
+    depends_on:
+      api:
+        condition: service_healthy
+    command: python -m celery -A tasks:app worker --pool=solo --loglevel=WARNING
+
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: desk
+      POSTGRES_PASSWORD: ${PGPASSWORD:?Set PGPASSWORD in the project root .env file}
+      POSTGRES_DB: desk
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - desk_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "desk"]
+      interval: 2s
+      retries: 20
+  redis:
+    image: redis:7-alpine
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_data:/data
+    ports:
+      - "127.0.0.1:56379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      retries: 20
+volumes:
+  desk_data:
+  redis_data:
+  previews:
