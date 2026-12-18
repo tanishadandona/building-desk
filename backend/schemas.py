@@ -79,8 +79,7 @@ class ForgotPassword(BaseModel):
 
 
 class ResetPassword(BaseModel):
-    email: EmailStr | None = None
-    code: SecretStr = Field(min_length=6, max_length=32)
+    code: SecretStr = Field(min_length=1, max_length=32)
     new_password: SecretStr = Field(min_length=12, max_length=256)
 
 

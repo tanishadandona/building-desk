@@ -180,7 +180,6 @@ def test_resolved_and_photo_privacy(client, image_format, monkeypatch):
 
 
 def test_onboarding_and_passwords(client, monkeypatch):
-    monkeypatch.setattr("local_otp.enabled", lambda: False)
     import tasks
     from unittest.mock import Mock
 
@@ -219,46 +218,6 @@ def test_onboarding_and_passwords(client, monkeypatch):
     assert client.post(auth+"reset-password/",json=reset).status_code == 204
     assert client.post(auth+"reset-password/",json=reset).status_code == 400
     assert client.post(auth+"login/",json=credentials | {"password":reset["new_password"]}).status_code == 200
-
-
-def test_terminal_otp(client, monkeypatch, capsys):
-    import local_otp
-    from sqlalchemy import select
-
-    monkeypatch.setattr(local_otp, "enabled", lambda: True)
-    db = app.dependency_overrides[get_db]()
-    user = db.scalar(select(User).where(User.username == "sam"))
-    user.email = "sam@example.com"
-    db.commit()
-    auth = "/api/auth/"
-    email = {"email": user.email}
-
-    def request_code():
-        response = client.post(auth+"forgot-password/", json=email)
-        assert response.json() == {"delivery": "terminal"}
-        output = capsys.readouterr().out
-        code = output.split("OTP: ")[1][:6]
-        assert code.isdigit() and code not in response.text
-        return code
-
-    def verify(code, address=email):
-        return client.post(auth+"reset-password/", json=address | {
-            "code":code, "new_password":"new-test-password"
-        }).status_code
-
-    code = request_code()
-    assert verify(code, {"email":"jay@example.com"}) == 400
-    wrong = "000000" if code != "000000" else "111111"
-    for _ in range(5):
-        assert verify(wrong) == 400
-    assert verify(code) == 400
-    code = request_code()
-    user.reset_expires = 1
-    db.commit()
-    assert verify(code) == 400
-    code = request_code()
-    assert verify(code) == 204
-    assert verify(code) == 400
 
 
 def test_local_manager_password(client):

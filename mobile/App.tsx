@@ -20,11 +20,14 @@ function getApiUrl() {
     throw new Error("Add EXPO_PUBLIC_API_URL to mobile/.env")
   }
 
-  if (!url.startsWith("https://")) {
+  const apiUrl = new URL(url)
+  // Development builds may use plain http, but only to this computer:
+  // 10.0.2.2 is the Android emulator's address for the Mac; the iOS simulator uses 127.0.0.1.
+  const localDev = __DEV__ && ["10.0.2.2", "127.0.0.1", "localhost"].includes(apiUrl.hostname)
+  if (apiUrl.protocol !== "https:" && !(localDev && apiUrl.protocol === "http:")) {
     throw new Error("The API URL must start with https://")
   }
 
-  const apiUrl = new URL(url)
   if (apiUrl.pathname === "/api") {
     apiUrl.pathname = "/api/"
   }

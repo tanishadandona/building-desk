@@ -110,12 +110,9 @@ export function createApi(base: string, role: Role, onExpired: () => void, vault
         Staff & { email: string | null; role: Role; full_name: string | null; unit: string | null }
       >("auth/me/"),
     forgot: (email: string) =>
-      send<{ delivery: "terminal" | "email" }>("auth/forgot-password/", "POST", {
-        email: email.trim(),
-      }),
-    reset: (email: string, code: string, new_password: string) =>
+      send("auth/forgot-password/", "POST", { email: email.trim() }),
+    reset: (code: string, new_password: string) =>
       send("auth/reset-password/", "POST", {
-        email: email.trim(),
         code: code.trim(),
         new_password,
       }),

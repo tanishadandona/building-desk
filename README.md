@@ -264,8 +264,7 @@ Managers can click **Suggest with AI** to fill in the category and priority.
 - **Sign up:** create an account in the mobile app. New accounts are always tenants.
 - **Change password:** use Profile in the app. This signs you out on all devices.
 - **Forgot password:**
-  - By default, the worker emails a code that works once, for 15 minutes. Find it in `backend/.mail/`.
-  - Local shortcut: create an empty file `backend/.env.local-otp` and run the API in a terminal. A 6-digit code is printed there instead. Five wrong tries cancel it.
+  - The worker emails a 32-character code that works once, for 15 minutes. Locally, emails are saved in `backend/.mail/`, so open the newest file to find the code.
 
 ### Photos
 

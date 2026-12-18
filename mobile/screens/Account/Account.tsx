@@ -31,7 +31,6 @@ export default function Account({ api, notice, login }: Props) {
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [confirm, setConfirm] = useState("")
-  const [terminal, setTerminal] = useState(false)
   const [code, setCode] = useState("")
   const [busy, setBusy] = useState(false)
   const [info, setInfo] = useState("")
@@ -62,18 +61,12 @@ export default function Account({ api, notice, login }: Props) {
           go("login", "Account created. Sign in to submit a request.")
           break
         case "forgot": {
-          const result = await api.forgot(email)
-          setTerminal(result.delivery === "terminal")
-          go(
-            "reset",
-            result.delivery === "terminal"
-              ? "Check the FastAPI terminal for your 6-digit OTP. It expires in 15 minutes."
-              : "If registered, your email will receive a code valid for 15 minutes.",
-          )
+          await api.forgot(email)
+          go("reset", "If registered, your email will receive a code valid for 15 minutes.")
           break
         }
         case "reset":
-          await api.reset(email, code, password)
+          await api.reset(code, password)
           go("login", "Password reset. Sign in with your new password.")
           break
       }
@@ -143,13 +136,12 @@ export default function Account({ api, notice, login }: Props) {
       )}
       {screen === "reset" && (
         <Field
-          label={terminal ? "6-digit OTP" : "Email code"}
-          keyboardType={terminal ? "number-pad" : "default"}
-          maxLength={terminal ? 6 : 32}
+          label="Email code"
+          maxLength={32}
           autoCapitalize="none"
           autoCorrect={false}
           value={code}
-          onChangeText={(value) => setCode(terminal ? value.replace(/[^0-9]/g, "") : value)}
+          onChangeText={setCode}
         />
       )}
       {screen !== "forgot" && (
@@ -197,7 +189,7 @@ export default function Account({ api, notice, login }: Props) {
             ? !name.trim() || !password
             : screen === "forgot"
               ? !email.trim()
-              : password.length < 12 || (screen === "reset" && code.length !== (terminal ? 6 : 32)))
+              : password.length < 12 || (screen === "reset" && code.length !== 32))
         }
         onPress={submit}
       />

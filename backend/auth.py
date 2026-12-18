@@ -4,7 +4,6 @@ import secrets
 import time
 
 import jwt
-import local_otp
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pwdlib import PasswordHash
@@ -121,10 +120,6 @@ def forgot(body: ForgotPassword, db: Session = Depends(get_db)):
     if web_only:
         raise HTTPException(503, "Email recovery is unavailable on this demo.")
     user = db.scalar(select(User).where(User.email == body.email.lower()))
-    if local_otp.enabled():
-        if user:
-            local_otp.issue(db, user)
-        return {"delivery": "terminal"}
     if user:
         recovery.delay(user.id, user.version)
     return {"delivery": "email"}
@@ -143,12 +138,6 @@ def replace_password(db, user, password):
 @router.post("/reset-password/", status_code=204)
 def reset(body: ResetPassword, db: Session = Depends(get_db)):
     code = body.code.get_secret_value()
-    if local_otp.enabled():
-        if not body.email or len(code) != 6 or not code.isascii() or not code.isdigit():
-            raise HTTPException(400, "Enter your six-digit OTP.")
-        user = local_otp.consume(db, body.email, code)
-        replace_password(db, user, body.new_password.get_secret_value())
-        return
     if len(code) != 32:
         raise HTTPException(400, "Invalid or expired code.")
     # Atomically consume a live code so concurrent retries cannot both succeed.
