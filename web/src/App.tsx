@@ -31,7 +31,6 @@ export default function App() {
   const passwordForm = (
     <Password
       api={api}
-      profile={!!name}
       back={() => setAccount(false)}
       changed={() => {
         api.logout()
@@ -80,15 +79,5 @@ export default function App() {
       setError(message(e))
     }
   }
-  return (
-    <Login
-      brand={brand}
-      error={error}
-      notice={notice}
-      onLogin={login}
-      onForgot={() => setAccount(true)}
-    >
-      {account ? passwordForm : null}
-    </Login>
-  )
+  return <Login brand={brand} error={error} notice={notice} onLogin={login} />
 }
