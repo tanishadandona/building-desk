@@ -327,3 +327,15 @@ def test_suggestion_limit(monkeypatch):
     with pytest.raises(HTTPException) as error:
         suggestions.check_limit()
     assert error.value.status_code == 429
+
+
+def test_suggestion_keywords():
+    import re
+    from suggestions import base
+
+    def kept(text):
+        return [word for word in map(base, re.findall(r"[a-z]+", text.lower())) if word]
+
+    assert kept("Room clean") == ["room", "clean"]
+    assert kept("Taps leaked") == ["tap", "leak"]
+    assert kept("Rahul in flat 302, call 98765") == []

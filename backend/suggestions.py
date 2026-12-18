@@ -19,7 +19,25 @@ electricity power socket wire wiring sparks sparking smoke burning smell shock o
 water pipe tap toilet sink leak leaking flood flooded flooding drain clogged blocked
 ceiling door lock lift elevator wall broken stuck dirty cleaning garbage trash
 not no working stopped slow intermittent urgent minor severe dangerous overflow
+clean dust dusty mess stain spill odour odor sewage pest pests cockroach rat rats insect termite
+room bathroom washroom kitchen balcony corridor lobby parking stairs window glass floor tile roof
+bulb fuse tube geyser heater shower flush faucet tank pump gas seepage damp mould mold paint
+repair fix damage damaged crack cracked loose fallen missing jammed tripping flicker flickering
 """.split())
+
+
+def base(word):
+    """Reduce simple word forms so "leaks", "leaked" and "cleaning" match their list word."""
+    if word in WORDS:
+        return word
+    for ending in ("ing", "ed", "es", "s"):
+        stem = word[:-len(ending)]
+        if word.endswith(ending) and len(stem) > 2:
+            if stem in WORDS:
+                return stem
+            if stem + "e" in WORDS:
+                return stem + "e"
+    return None
 
 
 # The demo runs one API process. Limit calls across all managers.
@@ -43,7 +61,7 @@ def suggest(title, description):
         raise HTTPException(503, "AI is not configured. Choose the fields manually.")
 
     words = re.findall(r"[a-z]+", (title + " " + description).lower())
-    keywords = [word for word in words if word in WORDS][:40]
+    keywords = [kept for kept in map(base, words) if kept][:40]
     if not keywords:
         raise HTTPException(400, "Too few maintenance details. Choose the fields manually.")
 
