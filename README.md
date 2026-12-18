@@ -22,22 +22,33 @@ Try it online without installing anything:
 
 ---
 
+## Screenshots
+
+Tenant app on an Android emulator (Pixel 8a): sign in, raise a request, then follow it as the facility team assigns and resolves it.
+
+| Sign in | New request | Submitted | In progress | Resolved |
+|---|---|---|---|---|
+| <img src="screenshots/01-sign-in.png" width="160"> | <img src="screenshots/02-new-request.png" width="160"> | <img src="screenshots/03-request-submitted.png" width="160"> | <img src="screenshots/04-in-progress.png" width="160"> | <img src="screenshots/05-resolved.png" width="160"> |
+
+---
+
 ## Contents
 
 1. [Live demo](#live-demo)
-2. [Tech stack](#tech-stack)
-3. [Project structure](#project-structure)
-4. [What you need](#what-you-need)
-5. [Run with Docker (recommended)](#run-with-docker-recommended)
-6. [Run the code directly](#run-the-code-directly)
-7. [Run the mobile app](#run-the-mobile-app)
-8. [Try it out](#try-it-out)
-9. [Optional features](#optional-features)
-10. [Deploy to Render (free)](#deploy-to-render-free)
-11. [Test the API in Swagger](#test-the-api-in-swagger)
-12. [Run the tests](#run-the-tests)
-13. [Troubleshooting](#troubleshooting)
-14. [How the code works](#how-the-code-works)
+2. [Screenshots](#screenshots)
+3. [Tech stack](#tech-stack)
+4. [Project structure](#project-structure)
+5. [What you need](#what-you-need)
+6. [Run with Docker (recommended)](#run-with-docker-recommended)
+7. [Run the code directly](#run-the-code-directly)
+8. [Run the mobile app](#run-the-mobile-app)
+9. [Try it out](#try-it-out)
+10. [Optional features](#optional-features)
+11. [Deploy to Render (free)](#deploy-to-render-free)
+12. [Test the API in Swagger](#test-the-api-in-swagger)
+13. [Run the tests](#run-the-tests)
+14. [Troubleshooting](#troubleshooting)
+15. [How the code works](#how-the-code-works)
 
 ---
 
@@ -125,6 +136,16 @@ docker compose logs --no-log-prefix api | grep -E '^(tenant|manager)[12] '
 Your local app and the live demo have separate data and passwords.
 
 **6. Start the mobile app** by following [Run the mobile app](#run-the-mobile-app).
+
+### Seeded sign-ins
+
+| Username | Role | Signs in to |
+|---|---|---|
+| `tenant1`, `tenant2` | Tenant | Mobile app |
+| `manager1`, `manager2` | Facility manager | Web portal |
+| Rahul (Electrician), Amit (Plumber), Rohit (AC Technician) | Technician | Cannot sign in; managers assign requests to them |
+
+Passwords are generated randomly on first start, so none are stored in the code. Step 4 prints them. If you lose them, see [Troubleshooting](#troubleshooting).
 
 ### Useful Docker commands
 
@@ -220,7 +241,7 @@ python manager.py reset    # new password for an existing manager
 
 ```sh
 cd mobile
-test -e .env || echo 'EXPO_PUBLIC_API_URL=https://building-desk.onrender.com/api/' > .env   # first time only
+test -e .env || echo 'EXPO_PUBLIC_API_URL=http://10.0.2.2:8001/api/' > .env   # first time only
 npm ci                                 # first time only
 npm start
 ```
@@ -231,9 +252,14 @@ Press **a** for Android or **i** for iOS, or scan the QR code with Expo Go. Sign
 
 **Which server does the app use?** It's set by `EXPO_PUBLIC_API_URL` in `mobile/.env`.
 
-- The default is the hosted demo, `https://building-desk.onrender.com/api/`, which has its own accounts and data.
-- The address must start with `https://` and end with `/api/`.
-- To connect to your local API, expose port 8001 through an HTTPS tunnel and use that address.
+| Where the app runs | `EXPO_PUBLIC_API_URL` |
+|---|---|
+| Android emulator, local Docker API (default) | `http://10.0.2.2:8001/api/` |
+| iOS simulator, local Docker API | `http://127.0.0.1:8001/api/` |
+| Real phone | An `https://` address ending in `/api/`, such as the hosted demo |
+
+- Plain `http://` is accepted only in development builds and only for this computer (`10.0.2.2` is how the Android emulator reaches your Mac). Everything else must use `https://`.
+- If you started Docker with `DESK_PORT=8002`, use port 8002 here too.
 - After changing it, restart with `npx expo start --clear`.
 - Don't put secrets in this file. Everything in it is built into the app.
 
@@ -385,4 +411,4 @@ Other backend files:
 
 ---
 
-*Codex assisted with the API, mobile app, portal, testing and documentation.*
+*AI coding tools used: Codex and Claude Code, for the API, mobile app, portal, tests and documentation.*

@@ -42,6 +42,15 @@ Use separate staging and production databases, signing secrets and HTTPS endpoin
 Add request throttling, email-based password recovery once a mail service is available, private object storage, backup restore drills and load tests. Check query plans before adding indexes for tenant and status filters. Replace log-based demo credentials with secure invitations. With another week, prioritise retry recovery for stalled jobs, automated mobile and browser tests and accessible error states. Offline drafts and push notifications are outside this demo.
 
 
+## Assumptions and deliberate shortcuts
+
+- One building. Tenants sign up themselves and are always tenants; managers are created from the command line (`manager.py`), never through the API.
+- Technicians are records to assign work to. A manager moves a request through its steps on their behalf.
+- No forgot-password flow. Without a mail service a reset code cannot be delivered safely, so it was left out. Signed-in users can change their password, and a manager's password can be reset with `manager.py reset`.
+- Demo passwords are random and printed once in the local logs instead of being stored in the code.
+- The free Render deployment has no background worker, so photos are compressed during the request there.
+- Managers click Refresh to see new requests; there is no live push.
+
 ## Optional AI review
 
 A manager can call POST /api/tickets/{id}/suggest/ before saving a review. FastAPI selects up to 40 words from a maintenance vocabulary, excluding other text, photos and account fields. Gemini 3.1 Flash-Lite suggests category and priority. Filtering may lose context. Managers check the original complaint, correct mistakes and save through PUT /api/tickets/{id}/review/. Suggestions never change assignment or status.
