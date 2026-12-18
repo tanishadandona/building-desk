@@ -39,4 +39,11 @@ The API validates JPEG and PNG uploads before saving. The Celery worker receives
 
 Use separate staging and production databases, signing secrets and HTTPS endpoints. Keep Apple signing credentials and Android upload keys in protected CI storage. Test signed builds through TestFlight and Play internal testing. Roll out in stages, monitor crashes, API errors, latency and queue age, and pause rollout on regressions.
 
-Add request throttling, verified email recovery, private object storage, backup restore drills and load tests. Check query plans before adding indexes for tenant and status filters. Replace log-based demo credentials with secure invitations. With another week, prioritise retry recovery for stalled jobs, automated mobile and browser tests and accessible error states. Offline drafts, push notifications and an in-product AI model are outside this demo.
+Add request throttling, verified email recovery, private object storage, backup restore drills and load tests. Check query plans before adding indexes for tenant and status filters. Replace log-based demo credentials with secure invitations. With another week, prioritise retry recovery for stalled jobs, automated mobile and browser tests and accessible error states. Offline drafts and push notifications are outside this demo.
+
+
+## Optional AI review
+
+A manager can call POST /api/tickets/{id}/suggest/ before saving a review. FastAPI selects up to 40 words from a maintenance vocabulary, excluding other text, photos and account fields. Gemini 3.1 Flash-Lite suggests category and priority. Filtering may lose context. Managers check the original complaint, correct mistakes and save through PUT /api/tickets/{id}/review/. Suggestions never change assignment or status.
+
+The demo limits calls to five per minute per API process (429). This is not a billing cap. Missing configuration, timeouts and invalid results return 503. Manual review works independently. Use synthetic complaints and a free-tier key without billing for the demo.

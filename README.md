@@ -141,3 +141,10 @@ The default broker uses a separate local queue.sqlite3. With SMTP_HOST unset, th
 4. Resolve the request in the portal. Pull down to refresh on mobile, then select Resolved. Check that a different tenant cannot see this request. Only facility staff can see all tickets.
 
 If port 8081 is occupied, use `npm start -- --localhost --port 8083 --android` in mobile. For local testing only. Before public signup add address verification, request throttling, upload limits at the reverse proxy, and monitored mail delivery.
+
+## Optional AI suggestions
+
+1. Create a free-tier Gemini API key in [Google AI Studio](https://aistudio.google.com/apikey). Use a project without billing for a free demo.
+2. For Docker, add GEMINI_API_KEY to the private root .env, rebuild and run Compose as above. For direct Python development, export the variable in the API terminal before starting Uvicorn. For Render, set it in the web service's Environment settings after deploying the updated code. Keep this key out of Git, Expo, Vite and screenshots.
+3. Sign in as a manager and select an unresolved request with no saved review. Click **Suggest with AI**, check the choices and click **Save review**. Try a fictional complaint such as "AC not cooling". Only maintenance keywords go to Gemini. Review the original text because filtering can lose details.
+4. Without a key or if Gemini fails, choose both values manually. See [DESIGN.md](DESIGN.md) for limits and privacy.
