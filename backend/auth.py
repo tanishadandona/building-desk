@@ -13,8 +13,6 @@ Endpoints in this file (all start with /api/auth):
   POST /refresh/          new tokens
   POST /logout/           sign out
   POST /signup/           create a tenant account
-  POST /forgot-password/  email a reset code
-  POST /reset-password/   set a new password with that code
   POST /change-password/  change password while signed in
 
 Changing the password signs the user out on every device.
@@ -28,14 +26,13 @@ import jwt
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pwdlib import PasswordHash
-from sqlalchemy import delete, select, update
+from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from database import get_db
 from models import RefreshToken, User
-from schemas import ChangePassword, ForgotPassword, Login, Refresh, ResetPassword, Signup
-from tasks import recovery, web_only, welcome
+from schemas import ChangePassword, Login, Refresh, Signup
 
 router = APIRouter(prefix="/api/auth", tags=["Authentication"])
 
@@ -92,9 +89,6 @@ def replace_password(db, user, password):
     """Set a new password and sign the user out everywhere."""
     user.password_hash = passwords.hash(password)
     user.version += 1  # existing access tokens stop working
-    user.reset_digest = None
-    user.reset_expires = None
-    user.reset_attempts = 0
     db.execute(delete(RefreshToken).where(RefreshToken.user_id == user.id))
     db.commit()
 
@@ -167,36 +161,7 @@ def signup(body: Signup, db: Session = Depends(get_db)):
     except IntegrityError:  # the database enforces unique usernames and emails
         db.rollback()
         raise HTTPException(409, "Username or email unavailable.")
-    if not web_only:
-        welcome.delay(user.id)
     return {"username": user.username}
-
-
-@router.post("/forgot-password/", status_code=202)
-def forgot(body: ForgotPassword, db: Session = Depends(get_db)):
-    if web_only:
-        raise HTTPException(503, "Email recovery is unavailable on this demo.")
-    user = db.scalar(select(User).where(User.email == body.email.lower()))
-    if user:
-        recovery.delay(user.id, user.version)
-    # Same reply whether or not the email exists, so accounts cannot be discovered.
-    return {"delivery": "email"}
-
-
-@router.post("/reset-password/", status_code=204)
-def reset(body: ResetPassword, db: Session = Depends(get_db)):
-    code = body.code.get_secret_value()
-    if len(code) != 32:
-        raise HTTPException(400, "Invalid or expired code.")
-    # Use up the code in one atomic statement, so it works only once.
-    statement = update(User).where(
-        User.reset_digest == digest(code),
-        User.reset_expires > int(time.time()),
-    ).values(reset_digest=None).returning(User.id)
-    user_id = db.scalar(statement)
-    if not user_id:
-        raise HTTPException(400, "Invalid or expired code.")
-    replace_password(db, db.get(User, user_id), body.new_password.get_secret_value())
 
 
 @router.post("/change-password/", status_code=204)

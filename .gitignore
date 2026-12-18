@@ -33,7 +33,7 @@ build/
 
 .pytest_cache/
 
-# Local delivery previews, including password reset codes
+# Old local email previews (email was removed)
 backend/.mail/
 backend/*.sqlite3-*
 

@@ -10,8 +10,6 @@ from fastapi import HTTPException
 
 from schemas import Review
 
-URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent"
-
 # Only these words can leave the server. Never send the original complaint.
 WORDS = set("""
 ac hvac air conditioner cooling hot cold centralized noisy noise fan light lights switch
@@ -57,7 +55,8 @@ def check_limit():
 
 def suggest(title, description):
     key = os.getenv("GEMINI_API_KEY")
-    if not key:
+    url = os.getenv("GEMINI_URL")
+    if not key or not url:
         raise HTTPException(503, "AI is not configured. Choose the fields manually.")
 
     words = re.findall(r"[a-z]+", (title + " " + description).lower())
@@ -73,7 +72,7 @@ def suggest(title, description):
     )
     try:
         response = httpx.post(
-            URL,
+            url,
             headers={"x-goog-api-key": key},
             json={
                 "contents": [{"parts": [{"text": prompt}]}],

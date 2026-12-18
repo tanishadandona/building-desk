@@ -179,14 +179,7 @@ def test_resolved_and_photo_privacy(client, image_format, monkeypatch):
     assert client.get(detail + "photo/").status_code == 200
 
 
-def test_onboarding_and_passwords(client, monkeypatch):
-    import tasks
-    from unittest.mock import Mock
-
-    welcome = Mock()
-    recovery = Mock()
-    monkeypatch.setattr(tasks.welcome, "delay", welcome)
-    monkeypatch.setattr(tasks.recovery, "delay", recovery)
+def test_onboarding_and_passwords(client):
     auth = "/api/auth/"
     credentials = {"username":"rita","password":"long-demo-phrase"}
     email = {"email":"rita@example.com"}
@@ -194,7 +187,6 @@ def test_onboarding_and_passwords(client, monkeypatch):
     assert client.post(auth+"signup/",json=signup | {"role":"facility"}).status_code == 422
     assert client.post(auth+"signup/",json=signup).status_code == 201
     assert client.post(auth+"signup/",json=signup).status_code == 409
-    welcome.assert_called_once()
     tokens = client.post(auth+"login/",json=credentials).json()
     client.headers["Authorization"] = "Bearer "+tokens["access"]
     assert client.get(auth+"me/").json()["role"] == "tenant"
@@ -204,20 +196,10 @@ def test_onboarding_and_passwords(client, monkeypatch):
     assert client.post(auth+"change-password/",json=change).status_code == 204
     assert client.get(auth+"me/").status_code == 401
     assert client.post(auth+"refresh/",json={"refresh":tokens["refresh"]}).status_code == 401
-    result = client.post(auth+"forgot-password/",json=email)
-    assert result.json() == client.post(auth+"forgot-password/",json={"email":"unknown@example.com"}).json()
-    recovery.assert_called_once()
-    db = app.dependency_overrides[get_db]()
-    from contextlib import nullcontext
-    monkeypatch.setattr(tasks,"Session",lambda:nullcontext(db))
-    mail = Mock()
-    monkeypatch.setattr(tasks,"deliver",mail)
-    tasks.recovery.run(*recovery.call_args.args)
-    code = mail.call_args.args[2].splitlines()[2]
-    reset = {"code":code, "new_password":"recovered-password"}
-    assert client.post(auth+"reset-password/",json=reset).status_code == 204
-    assert client.post(auth+"reset-password/",json=reset).status_code == 400
-    assert client.post(auth+"login/",json=credentials | {"password":reset["new_password"]}).status_code == 200
+    gone = {"email": email["email"]}
+    assert client.post(auth+"forgot-password/",json=gone).status_code in (404, 405)
+    new_password = {"username": credentials["username"], "password": change["new_password"]}
+    assert client.post(auth+"login/",json=new_password).status_code == 200
 
 
 def test_local_manager_password(client):
@@ -284,6 +266,7 @@ def test_manager_review(client, monkeypatch):
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     assert client.post(path + "suggest/").status_code == 503
     monkeypatch.setenv("GEMINI_API_KEY", "test-only")
+    monkeypatch.setenv("GEMINI_URL", "https://example.test/generate")
     post = Mock()
     monkeypatch.setattr(suggestions.httpx, "post", post)
     post.return_value.json.return_value = {
@@ -307,6 +290,7 @@ def test_ai_failure(client, monkeypatch):
     path = url + str(submit(client).json()["id"]) + "/"
     login(client, "manager")
     monkeypatch.setenv("GEMINI_API_KEY", "test-only")
+    monkeypatch.setenv("GEMINI_URL", "https://example.test/generate")
     post = Mock()
     monkeypatch.setattr(suggestions.httpx, "post", post)
     post.return_value.json.return_value = {"candidates": []}

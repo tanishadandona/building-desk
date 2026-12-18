@@ -185,14 +185,13 @@ python -m uvicorn main:app --reload --port 8001
 
 ### Terminal 2: Background worker
 
-This handles photo compression and emails. After Step 2, run:
+This compresses uploaded photos. After Step 2, run:
 
 ```sh
 source .venv/bin/activate
 python -m celery -A tasks:app worker --pool=solo --without-heartbeat --without-gossip --without-mingle
 ```
 
-- Emails aren't really sent. They're saved as `.eml` files in `backend/.mail/`, which you can open in a text editor.
 - The app works without the worker, but photos stay "pending" until it runs.
 
 ### Terminal 3: Web portal
@@ -228,6 +227,8 @@ npm start
 
 Press **a** for Android or **i** for iOS, or scan the QR code with Expo Go. Sign in as `tenant1`.
 
+**Shortcut for the Android emulator:** `npm run dev` clears Expo's cache and opens the app on the emulator using port 8083. Use it after changing `mobile/.env`.
+
 **Which server does the app use?** It's set by `EXPO_PUBLIC_API_URL` in `mobile/.env`.
 
 - The default is the hosted demo, `https://building-desk.onrender.com/api/`, which has its own accounts and data.
@@ -255,16 +256,20 @@ Press **a** for Android or **i** for iOS, or scan the QR code with Expo Go. Sign
 Managers can click **Suggest with AI** to fill in the category and priority.
 
 1. Get a free API key from [Google AI Studio](https://aistudio.google.com/apikey).
-2. Add `GEMINI_API_KEY=your-key` to the root `.env` (for Docker, rebuild after), or export it before starting the API.
+2. Add both lines to the root `.env`, then restart Docker (`docker compose up -d --no-build --wait`). When running the code directly, export them before starting the API.
+   ```sh
+   GEMINI_API_KEY=your-key
+   GEMINI_URL=https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent
+   ```
+   To use another Gemini model, change the model name in `GEMINI_URL`. The AI stays off unless both are set.
 3. Only maintenance keywords, such as "leak" or "AC", are sent to Gemini, never the full complaint.
 4. If there's no key, or the AI fails, managers choose the values by hand.
 
-### Sign up and password reset
+### Accounts and passwords
 
 - **Sign up:** create an account in the mobile app. New accounts are always tenants.
 - **Change password:** use Profile in the app. This signs you out on all devices.
-- **Forgot password:**
-  - The worker emails a 32-character code that works once, for 15 minutes. Locally, emails are saved in `backend/.mail/`, so open the newest file to find the code.
+- **Forgotten password:** there's no email reset. A manager can be given a new password with `python manager.py reset`. For a tenant, create a new account.
 
 ### Photos
 
